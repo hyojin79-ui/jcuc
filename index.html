@@ -11,6 +11,7 @@
       --text: #1a202c;
       --accent: #3182ce;
       --success: #16a34a;
+      --reset: #e53e3e;
     }
     * { box-sizing: border-box; }
     body {
@@ -39,11 +40,13 @@
     .label { font-size: 14px; color: #475569; }
 
     .actions { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .difficulty { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
     button {
       border: 0; border-radius: 999px; padding: 12px 20px; cursor: pointer; font-weight: 700;
       transition: transform .04s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
     }
     #startBtn { background: var(--accent); color: white; box-shadow: 0 8px 20px rgba(49,130,206,.3); }
+    #resetBtn { background: var(--reset); color: white; box-shadow: 0 8px 20px rgba(229,62,62,.3); }
     #startBtn:disabled { opacity: .65; cursor: not-allowed; box-shadow: none; }
     button:active { transform: translateY(1px); }
 
@@ -59,7 +62,6 @@
       100% { transform: scale(1); }
     }
 
-    /* confetti (pure CSS for a tiny celebratory touch) */
     .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
     .confetti i {
       position: absolute; top: -10px; width: 8px; height: 12px; border-radius: 2px;
@@ -74,13 +76,19 @@
     <h1 id="title">도전! 장난감 분류 미션!</h1>
     <p class="sub">제한시간 안에 장난감 부품을 분류해 주세요</p>
 
-    <div class="timer" aria-live="polite" aria-atomic="true">
-      <span class="secs" id="secs">30</span>
+    <div class="timer" id="timerBox" aria-live="polite" aria-atomic="true" hidden>
+      <span class="secs" id="secs"></span>
       <span class="label">초 남음</span>
     </div>
 
     <div class="actions">
+      <div class="difficulty">
+        <button type="button" onclick="setDifficulty(30)">쉬움</button>
+        <button type="button" onclick="setDifficulty(60)">보통</button>
+        <button type="button" onclick="setDifficulty(180)">어려움</button>
+      </div>
       <button id="startBtn" type="button" aria-label="카운트다운 시작">시작</button>
+      <button id="resetBtn" type="button" aria-label="초기화">초기화</button>
     </div>
 
     <div id="message" class="message" role="status" aria-live="assertive"></div>
@@ -93,16 +101,30 @@
   <script>
     const secsEl = document.getElementById('secs');
     const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
     const messageEl = document.getElementById('message');
     const confettiEl = document.getElementById('confetti');
     const successSound = document.getElementById('successSound');
+    const timerBox = document.getElementById('timerBox');
 
-    let duration = 30; // seconds
-    let remaining = duration;
+    let duration = 0;
+    let remaining = 0;
     let timerId = null;
 
     function render() {
       secsEl.textContent = String(remaining);
+    }
+
+    function setDifficulty(sec) {
+      duration = sec;
+      remaining = duration;
+      render();
+      messageEl.textContent = '';
+      startBtn.disabled = false;
+      startBtn.textContent = '시작';
+      clearInterval(timerId);
+      timerId = null;
+      timerBox.hidden = false; // 타이머 표시
     }
 
     function startCountdown() {
@@ -126,6 +148,18 @@
       }, 1000);
     }
 
+    function resetCountdown() {
+      clearInterval(timerId);
+      timerId = null;
+      remaining = duration;
+      render();
+      messageEl.textContent = '';
+      startBtn.disabled = false;
+      startBtn.textContent = '시작';
+      confettiEl.hidden = true;
+      timerBox.hidden = true; // 타이머 다시 숨김
+    }
+
     function onSuccess() {
       messageEl.textContent = '성공!';
       messageEl.classList.add('success');
@@ -143,18 +177,15 @@
         const chip = document.createElement('i');
         chip.style.left = Math.random() * 100 + 'vw';
         chip.style.setProperty('--h', Math.floor(Math.random() * 360));
-        const duration = 1.5 + Math.random() * 1.5; // 1.5s ~ 3s
+        const duration = 1.5 + Math.random() * 1.5;
         chip.style.animationDuration = duration + 's';
         confettiEl.appendChild(chip);
       }
-      // auto-hide after confetti completes
       setTimeout(() => { confettiEl.hidden = true; }, 3200);
     }
 
     startBtn.addEventListener('click', startCountdown);
-
-    // initialize UI
-    render();
+    resetBtn.addEventListener('click', resetCountdown);
   </script>
 </body>
 </html>
